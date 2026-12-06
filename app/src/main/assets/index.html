@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Prima Legge</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#e9e4d8;font-family:Georgia,"Noto Serif","Times New Roman",serif}
+body{transition:transform .6s cubic-bezier(.6,0,.3,1)}
+body.flip{transform:rotate(180deg)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;z-index:20}
+.ov.on{display:flex}
+.ov>*{flex-shrink:0}
+#hud{position:fixed;left:0;right:0;top:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:5;pointer-events:none;font-variant:small-caps;letter-spacing:.12em;font-size:14px;color:#bdb6a6}
+#hud>*{pointer-events:auto}
+#nLeggi{padding:10px 4px}
+#nLeggi b{color:#fff;font-weight:normal;font-size:17px}
+#roomName{font-size:12px;opacity:.65;text-align:center;flex:1}
+#luce{display:flex;gap:5px;padding:10px 4px}
+#luce i{width:7px;height:13px;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 50% 70%,#fff8e0,#ffcf7a 45%,#c0602a 80%);box-shadow:0 0 8px #ffb860}
+#luce i.off{background:#2a2622;box-shadow:none}
+#whisper{position:fixed;left:6%;right:6%;bottom:26px;text-align:center;font-style:italic;font-size:16px;line-height:1.45;color:#d8d0c0;opacity:0;transition:opacity .8s;z-index:6;pointer-events:none;text-shadow:0 0 12px #000,0 0 4px #000}
+#whisper.on{opacity:1}
+#toast{position:fixed;left:5%;right:5%;top:60px;text-align:center;font-size:13px;color:#cfc8b8;opacity:0;transition:opacity .4s;z-index:6;pointer-events:none;letter-spacing:.03em;text-shadow:0 0 8px #000}
+#toast.on{opacity:.95}
+#toast em{font-style:normal;color:#fff;font-variant:small-caps;letter-spacing:.15em;margin-right:6px}
+#verbs{position:fixed;inset:0;z-index:8;display:none}
+#verbs.on{display:block}
+.sheet{position:absolute;left:12px;right:12px;background:rgba(8,7,10,.95);border:1px solid #3a3530;border-radius:6px;padding:12px 12px 14px;box-shadow:0 0 30px #000}
+.sheet.bot{bottom:16px}.sheet.top{top:58px}
+.sheet .st{font-size:12px;letter-spacing:.35em;color:#8a8478;font-variant:small-caps;text-align:center;margin-bottom:10px}
+.sheet .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.vb{flex:1 1 28%;padding:12px 6px;border:1px solid #e9e4d8;background:rgba(6,5,8,.88);color:#f3eee2;font-family:inherit;font-size:13px;letter-spacing:.16em;font-variant:small-caps;border-radius:3px;box-shadow:0 0 18px rgba(0,0,0,.9)}
+.vb.new{border-style:dashed;border-color:#a3433a;color:#e7b0a6}
+.vb.new::after{content:" ?";color:#ff6a5a}
+.vb:active{background:#fff;color:#000}
+.vb.go{border-color:#7f9cb0;color:#cfe2ee}
+#law{background:rgba(0,0,0,.93);z-index:30}
+#lawNum{font-size:13px;letter-spacing:.5em;color:#a3433a;margin-bottom:22px;font-variant:small-caps}
+#lawTitle{font-size:12px;letter-spacing:.4em;color:#8a8478;margin-bottom:8px}
+#lawText{font-size:25px;line-height:1.4;max-width:560px;color:#fff;min-height:3em}
+#lawTap{position:absolute;bottom:40px;font-size:11px;letter-spacing:.3em;color:#666;opacity:0;transition:opacity 1s}
+#law.shake{animation:sh .45s}
+@keyframes sh{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,3px)}80%{transform:translate(2px,-1px)}}
+#intro{background:#000;z-index:40;font-size:20px;line-height:1.6}
+#introText{max-width:520px;min-height:6em;white-space:pre-line}
+.cur{display:inline-block;width:10px;height:1.1em;background:#e9e4d8;vertical-align:-3px;animation:bl 1s steps(1) infinite;margin-left:3px}
+@keyframes bl{50%{opacity:0}}
+#title{background:#000;z-index:35}
+#title h1{font-weight:normal;font-size:40px;letter-spacing:.32em;margin-bottom:10px;padding-left:.32em}
+#title p{font-style:italic;color:#9a9385;margin-bottom:46px;font-size:15px}
+.btn{display:block;width:250px;margin:7px auto;padding:13px;border:1px solid #6d675c;background:transparent;color:#e9e4d8;font-family:inherit;font-size:14px;letter-spacing:.22em;font-variant:small-caps}
+.btn:active{background:#e9e4d8;color:#000}
+.btn.red{border-color:#7a2a24;color:#e7b0a6}
+.small{font-size:11px;color:#6d675c;letter-spacing:.2em;margin-top:30px}
+#codex{background:rgba(3,3,5,.97);z-index:25;justify-content:flex-start;overflow-y:auto;padding:40px 22px 60px}
+#codex h2,#endBox h2{font-weight:normal;letter-spacing:.4em;font-size:22px;margin-bottom:4px;padding-left:.4em}
+#codex .uni,#endBox .uni{font-size:11px;letter-spacing:.3em;color:#7d776b;margin-bottom:26px}
+#codex h3,#endBox h3{font-weight:normal;font-variant:small-caps;letter-spacing:.3em;font-size:13px;color:#a3433a;margin:24px 0 10px}
+.lw{display:flex;gap:12px;text-align:left;max-width:560px;width:100%;margin:0 auto 12px;font-size:15px;line-height:1.4}
+.lw .n{min-width:44px;text-align:right;color:#8a8478;font-size:12px;padding-top:3px;letter-spacing:.1em}
+.lw.gone .t{text-decoration:line-through;color:#5c574f}
+.lw.unk .t{color:#4d4943;letter-spacing:.3em}
+.lw .r{font-size:10px;color:#5c574f;display:block;margin-top:2px;letter-spacing:.1em}
+.lw.pick{border:1px solid #4a3a36;padding:10px;border-radius:3px}
+.lw.pick:active{background:#2a1512}
+#codexClose{position:sticky;bottom:10px;margin-top:30px;background:#030305}
+#menu{background:rgba(0,0,0,.94);z-index:28}
+#ask{background:rgba(0,0,0,.95);z-index:32}
+#ask p{font-size:21px;line-height:1.5;max-width:460px;margin-bottom:34px;white-space:pre-line}
+#ask .sub{font-size:12px;color:#7d776b;font-style:italic;margin:-18px 0 30px;max-width:420px}
+#roomCard{background:#000;z-index:22;pointer-events:none}
+#roomCard .rn{font-size:12px;letter-spacing:.5em;color:#a3433a;margin-bottom:14px}
+#roomCard .rt{font-size:30px;letter-spacing:.12em;margin-bottom:22px}
+#roomCard .rh{font-size:14px;font-style:italic;color:#8a8478;max-width:420px}
+#end{background:#000;z-index:45;justify-content:flex-start;overflow-y:auto;padding:60px 26px}
+#endText{font-size:19px;line-height:1.7;max-width:520px;white-space:pre-line;min-height:40vh}
+#endBox{width:100%;max-width:560px;margin-top:20px}
+.fade{animation:fd 1.2s both}
+@keyframes fd{from{opacity:0}to{opacity:1}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50;transition:opacity .5s}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"><div id="nLeggi">leggi · <b>0</b></div><div id="roomName"></div><div id="luce"></div></div>
+<div id="toast"></div>
+<div id="whisper"></div>
+<div id="verbs"></div>
+
+<div id="roomCard" class="ov"><div class="rn"></div><div class="rt"></div><div class="rh"></div></div>
+
+<div id="law" class="ov"><div id="lawTitle">NUOVA LEGGE</div><div id="lawNum"></div><div id="lawText"></div><div id="lawTap">TOCCA</div></div>
+
+<div id="intro" class="ov"><div id="introText"></div></div>
+
+<div id="title" class="ov">
+  <h1>PRIMA LEGGE</h1>
+  <p>La prima volta che fai qualcosa, diventa legge.</p>
+  <button class="btn" id="bCont">continua</button>
+  <button class="btn" id="bNew">un nuovo universo</button>
+  <button class="btn" id="bCodexT">il codice</button>
+  <div class="small">CREATO DA AGONYAPP</div>
+</div>
+
+<div id="menu" class="ov">
+  <button class="btn" id="mBack">torna al mondo</button>
+  <button class="btn" id="mCodex">il codice</button>
+  <button class="btn" id="mSound">suono: sì</button>
+  <button class="btn" id="mVoice">voce: sì</button>
+  <button class="btn" id="mMic">lascia che il mondo ti senta</button>
+  <button class="btn red" id="mNew">un nuovo universo</button>
+  <button class="btn" id="mExit">esci</button>
+</div>
+
+<div id="ask" class="ov"><p id="askText"></p><div class="sub" id="askSub"></div><button class="btn" id="askYes"></button><button class="btn" id="askNo"></button></div>
+
+<div id="codex" class="ov"></div>
+<div id="end" class="ov"><div id="endText"></div><div id="endBox"></div></div>
+<div id="flash"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   PRIMA LEGGE — Creato da AgonyApp
+   "La prima volta che fai qualcosa, diventa legge."
+   ========================================================= */
+
+const NATIVE = typeof window.Android !== 'undefined';
+const A = NATIVE ? window.Android : {
+  vibrate(){}, sensors(){return '{"luce":false,"acc":false,"mic":false}'}, askMic(){setTimeout(()=>PL.sense('micperm','1'),300)},
+  micOn(){}, speak(){}, stopSpeak(){}, notify(){}, away(){}, requestNotif(){}, setIcon(){}, exit(){}
+};
+const $ = id => document.getElementById(id);
+const rnd = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms*(window.__speed||1)));
+const vib = p => { try { A.vibrate(JSON.stringify(p)); } catch(e){} };
+
+const COLS = 7, ROWS = 11, MAXL = 5;
+const VERBS = ['TOCCA','SPINGI','COLPISCI','PARLA','ASSAGGIA'];
+const VINF = {TOCCA:'Toccare', SPINGI:'Spingere', COLPISCI:'Colpire', PARLA:'Parlare', ASSAGGIA:'Assaggiare'};
+const VLABEL = {TOCCA:'tocca', SPINGI:'spingi', COLPISCI:'colpisci', PARLA:'parla', ASSAGGIA:'assaggia'};
+
+const T = {
+  muro:    {subj:'un muro',      a:'a un muro',      ind:'un muro',      pro:'lo'},
+  porta:   {subj:'una porta',    a:'a una porta',    ind:'una porta',    pro:'la'},
+  acqua:   {subj:"l'acqua",      a:"all'acqua",      ind:'acqua',        pro:'la'},
+  fuoco:   {subj:'il fuoco',     a:'al fuoco',       ind:'fuoco',        pro:'lo'},
+  statua:  {subj:'una statua',   a:'a una statua',   ind:'una statua',   pro:'la'},
+  ombra:   {subj:"un'ombra",     a:"a un'ombra",     ind:"un'ombra",     pro:'la'},
+  albero:  {subj:'un albero',    a:'a un albero',    ind:'un albero',    pro:'lo'},
+  specchio:{subj:'uno specchio', a:'a uno specchio', ind:'uno specchio', pro:'lo'},
+  te:      {subj:'te stesso',    a:'a te stesso',    ind:'te',           pro:'ti'}
+};
+const OBJ = ['muro','porta','acqua','fuoco','statua','ombra','albero','specchio'];
+const TRANS = ['acqua','fuoco','statua','ombra','albero','muro','specchio'];
+
+/* ---------- effetti delle leggi ---------- */
+const EFF = {
+  svanisce:  t => `${t.pro} fa svanire`,
+  sposta:    t => `${t.pro} fa scivolare via`,
+  varco:     t => `${t.pro} trasforma in un varco`,
+  cenere:    t => `${t.pro} riduce in cenere`,
+  trasforma: (t,x) => `${t.pro} trasforma in ${T[x].ind}`,
+  moltiplica:t => `${t.pro} moltiplica`,
+  ferisce:   () => 'ti toglie una luce',
+  cura:      () => 'ti ridà una luce',
+  scambia:   () => 'ti fa prendere il suo posto',
+  niente:    () => 'non fa niente. Mai',
+  volo:      () => 'ti rende leggero',
+  buio:      () => 'spegne la luce',
+  luce:      () => 'accende la luce',
+  sussurra:  t => `${t.pro} fa parlare`,
+  attira:    () => 'chiama le ombre',
+  dimentica: () => 'ti fa dimenticare una legge',
+  avvicina:  () => 'ti avvicina alla soglia'
+};
+const POOL_OBJ = ['svanisce','sposta','varco','cenere','trasforma','moltiplica','ferisce','cura','scambia','niente','volo','buio','sussurra','attira','dimentica'];
+const POOL_TE  = ['cura','ferisce','volo','buio','luce','sussurra','attira','dimentica','niente','avvicina'];
+const VW = {
+  TOCCA:   {cura:2, ferisce:1.5, sussurra:1.5, scambia:2, trasforma:1.5, volo:1, niente:1},
+  SPINGI:  {sposta:4, varco:1.5, niente:1.5, svanisce:1, scambia:1},
+  COLPISCI:{svanisce:2, cenere:2, ferisce:2, moltiplica:2, trasforma:1, attira:1.5},
+  PARLA:   {sussurra:3, varco:2, trasforma:1.5, niente:1.5, attira:1, dimentica:1, avvicina:2},
+  ASSAGGIA:{volo:3, cura:2, ferisce:2, buio:1.5, dimentica:1.5, trasforma:1, luce:1.5}
+};
+const OPENERS = ['svanisce','varco','cenere'];
+function isOpener(law){
+  if (!law) return false;
+  if (OPENERS.includes(law.eff)) return true;
+  if (law.eff === 'trasforma' && law.x === 'fuoco') return true;
+  return false;
+}
+
+/* ---------- leggi della morte, del mondo vero, del mondo ---------- */
+const DEATH = {
+  rinasce: 'Chi muore rinasce all\'inizio della stanza.',
+  dimentica: 'Chi muore rinasce, ma il mondo dimentica una legge.',
+  ombra: 'Chi muore lascia un\'ombra dove è caduto.',
+  luogo: 'Chi muore rinasce dove è caduto, con una sola luce.',
+  cambia: 'Chi muore trova la stanza cambiata.'
+};
+const PHONE = {
+  capovolto:{kind:'state',   txt:'Quando il mondo è capovolto,',          hint:'A testa in giù le cose cambiano idea.'},
+  buio:     {kind:'state',   txt:'Quando la luce vera si spegne,',        hint:'Quando è buio fuori, qui si vede di più.'},
+  carica:   {kind:'state',   txt:'Quando il telefono beve energia,',      hint:'Il mondo ha sete di quello che beve il tuo telefono.'},
+  notte:    {kind:'state',   txt:'Di notte,',                              hint:'Ci sono leggi che si scrivono solo dopo mezzanotte.'},
+  scossa:   {kind:'instant', txt:'Quando il mondo trema,',                hint:'Se lo scuoti, si sveglia.'},
+  urlo:     {kind:'instant', txt:'Quando gridi,',                         hint:'Il mondo ha paura di chi grida.'},
+  silenzio: {kind:'instant', txt:'Quando il silenzio dura,',              hint:'Stai zitto abbastanza a lungo e qualcosa risponde.'},
+  nascosto: {kind:'instant', txt:'Quando nascondi il mondo, al ritorno',  hint:'Cosa succede quando il mondo non ti vede?'},
+  ritorno:  {kind:'instant', txt:'Mentre non guardi,',                    hint:'Vattene. Poi torna.'}
+};
+const PSTATE = {
+  ombre_dormono:'le ombre dormono', muri_varco:'i muri si lasciano attraversare', acqua_regge:"l'acqua regge i tuoi passi",
+  fuoco_freddo:'il fuoco non brucia', statue_vive:'le statue camminano verso di te', porte_aperte:'le porte sono aperte',
+  ombre_fame:'le ombre corrono', specchi_varco:'gli specchi sono porte', vista:'vedi più lontano', niente:'non succede niente'
+};
+const PINST = {
+  crollo:'i muri vicini crollano', ombre_via:'le ombre svaniscono', spinta:'tutto ciò che ti è vicino viene spinto via',
+  ferita:'perdi una luce', cura:'ritrovi una luce', statua:'nasce una statua accanto a te', incendio:'il fuoco si diffonde',
+  ombra:"nasce un'ombra", passo:'il mondo apre un varco verso la soglia', niente:'non succede niente'
+};
+const P_HELP_S = ['ombre_dormono','muri_varco','acqua_regge','fuoco_freddo','porte_aperte','specchi_varco','vista'];
+const P_HELP_I = ['crollo','ombre_via','passo','cura'];
+const CONTROLLABLE = ['capovolto','buio','carica','scossa','nascosto'];
+const WORLD_TXT = 'Quando non esiste una strada, il mondo ne apre una.';
+
+/* ---------- sussurri ---------- */
+const LORE = [
+  "Prima di te qui non c'era niente. Nemmeno il niente.",
+  "Ogni volta che tocchi qualcosa, il mondo prende appunti.",
+  "C'era un altro, prima. Scrisse una sola legge.",
+  "La sua legge era: «Chi entra non esce». Poi è uscito.",
+  "Le ombre sono leggi dimenticate. Hanno ancora fame.",
+  "La soglia non porta fuori. Porta più avanti.",
+  "Il mondo non è crudele. Fa solo quello che gli hai insegnato.",
+  "Le statue erano giocatori. Hanno smesso di fare cose nuove.",
+  "Anche il tuo telefono ha leggi. Prova a romperle.",
+  "Ti sei mai chiesto chi ha scritto le leggi del tuo mondo vero?",
+  "Più leggi scrivi, più questo posto ti somiglia.",
+  "L'altro voleva solo uscire. Adesso è la soglia.",
+  "Ogni legge è un pezzo di te che resta qui.",
+  "Non chiudermi. Quando chiudi, il mondo resta al buio.",
+  "Quando avrai finito, il mondo sarà finito. Ne sei sicuro?",
+  "Io non posso fare niente che tu non abbia fatto prima."
+];
+
+/* ---------- stanze ---------- */
+const ROOMS = [
+  {name:'La prima stanza', pal:['muro'], map:[
+    '.......','.#####.','.#.X.#.','.#...#.','.#####.','.......','.......','.......','.......','...P...','.......']},
+  {name:'La porta', pal:['muro','porta'], map:[
+    '...X...','.......','#######','#.....#','###D###','.......','..#.#..','.......','...P...','.......','.......']},
+  {name:"L'acqua", pal:['acqua','muro'], map:[
+    '...X...','.......','~~~~~~~','~~~~~~~','.......','.#...#.','.......','.......','...P...','.......','.......']},
+  {name:'Il fuoco', pal:['fuoco','muro','porta'], ask:'mic', map:[
+    '.#####.','.#.X.#.','.#FFF#.','.##D##.','.......','...F...','.F...F.','.......','...P...','.......','.......']},
+  {name:'Le statue', pal:['statua','muro'], map:[
+    '...S...','..SXS..','...S...','.......','.S...S.','.......','..S.S..','.......','...P...','.......','.......']},
+  {name:'Le ombre', pal:['ombra','muro','porta'], map:[
+    '.##X##.','.#...#.','.##D##.','.......','O.....O','.......','.#.#.#.','.......','...P...','.......','.......']},
+  {name:"L'albero e lo specchio", pal:['albero','specchio','acqua'], map:[
+    'TTTXTTT','...M...','.......','~~~.~~~','~~~T~~~','.......','.M...M.','.......','...P...','.......','.......']},
+  {name:'Il labirinto', pal:['muro','porta','statua','specchio'], map:[
+    '.##X##.','...D...','.#####.','.#...#.','.#.?.#.','.......','##.#.##','.......','...P...','.......','.......']},
+  {name:'La fame', pal:['muro','statua','specchio','albero','porta'], map:[
+    '..?X?..','...?...','O.....O','.F.F.F.','.......','..S.S..','.......','O.....O','...P...','.......','.......']},
+  {name:"L'ultima stanza", pal:null, last:true, map:[
+    '.??X??.','..???..','.......','.?...?.','.......','O..?..O','.......','.?...?.','.......','...P...','.......']}
+];
+const CH = {'#':'muro','D':'porta','~':'acqua','F':'fuoco','S':'statua','O':'ombra','T':'albero','M':'specchio','X':'soglia'};
+
+/* =========================================================
+   STATO
+   ========================================================= */
+const SAVE_KEY = 'primalegge_v1';
+let S = null;          // salvataggio
+let R = null;          // stanza corrente (dentro S.r)
+let busy = false;      // input bloccato
+let mode = 'title';    // title | play | menu | codex | law | end | intro
+let opts = {sound:true, voice:true};
+try { Object.assign(opts, JSON.parse(localStorage.getItem('primalegge_opts')||'{}')); } catch(e){}
+
+function newUniverse(){
+  const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const uni = pick(L)+pick(L)+Math.floor(rnd(1,10))+pick(L)+Math.floor(rnd(0,10));
+  const old = S;
+  S = {v:1, uni, n:0, room:0, luce:MAXL, laws:[], death:null, phone:{}, world:null, lore:0, deaths:0,
+       universes:(old?old.universes||1:0)+1, ended:false, introDone:old?!!old.introDone:false,
+       micAsked:old?!!old.micAsked:false, notifAsked:old?!!old.notifAsked:false, r:null, hintI:0};
+}
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e){} }
+function load(){ try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.v===1) return s; } catch(e){} return null; }
+function saveOpts(){ try { localStorage.setItem('primalegge_opts', JSON.stringify(opts)); } catch(e){} }
+
+const activeLaws = () => S.laws.filter(l => !l.gone);
+const lawFor = (type, verb) => S.laws.find(l => !l.gone && l.type===type && l.verb===verb);
+const totalLaws = () => S.laws.length + (S.death?1:0) + Object.keys(S.phone).length + (S.world?1:0);
+function nextN(){ return ++S.n; }
+
+function lawText(l){
+  const t = T[l.type];
+  const obj = l.verb === 'PARLA' ? t.a : t.subj;
+  return `${VINF[l.verb]} ${obj} ${EFF[l.eff](t, l.x)}.`;
+}
+function phoneText(cond, p){
+  const c = PHONE[cond];
+  return `${c.txt} ${c.kind==='state' ? PSTATE[p.eff] : PINST[p.eff]}.`;
+}
+function roman(n){
+  const m = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+  let s = ''; for (const [v,r] of m) while (n >= v) { s += r; n -= v; } return s;
+}
+
+/* =========================================================
+   GRIGLIA E STANZE
+   ========================================================= */
+const idx = (c,r) => r*COLS + c;
+const inb = (c,r) => c>=0 && r>=0 && c<COLS && r<ROWS;
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+
+function buildRoom(i){
+  const def = ROOMS[i];
+  let pal = def.pal;
+  if (def.last) {
+    // l'ultima stanza è fatta delle cose su cui hai scritto più leggi
+    const cnt = {};
+    for (const l of S.laws) if (l.type !== 'te' && l.type !== 'ombra' && l.type !== 'acqua' && l.type !== 'fuoco') cnt[l.type] = (cnt[l.type]||0)+1;
+    pal = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3);
+    if (!pal.length) pal = ['muro','statua'];
+  }
+  const g = new Array(COLS*ROWS).fill(null);
+  let pc=3, pr=9, sx=3, sy=0;
+  def.map.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch === 'P') { pc=c; pr=r; }
+    else if (ch === '?') g[idx(c,r)] = pick(pal);
+    else if (CH[ch]) { g[idx(c,r)] = CH[ch]; if (ch==='X'){ sx=c; sy=r; } }
+  }));
+  S.r = {i, g, pc, pr, sc:pc, sr:pr, sx, sy, turn:0, fails:0, dark:false, bright:false, light:0, silentDone:false};
+  R = S.r;
+  S.luce = Math.max(S.luce, 3);
+}
+
+function at(c,r){ return inb(c,r) ? R.g[idx(c,r)] : 'void'; }
+function set(c,r,v){ if (inb(c,r)) R.g[idx(c,r)] = v; }
+
+/* stati attivi delle leggi del mondo vero */
+const sensor = {orient:'dritto', lux:-1, buio:false, carica:false, notte:false, micDb:-90, micOn:false, quietSince:0, downSince:0, awayAt:0};
+function condActive(cond){
+  if (cond==='capovolto') return sensor.orient==='capovolto';
+  if (cond==='buio') return sensor.buio;
+  if (cond==='carica') return sensor.carica;
+  if (cond==='notte') return sensor.notte;
+  return false;
+}
+function stateOn(eff){
+  if (mode !== 'play' && mode !== 'law') return false;
+  for (const c in S.phone) { const p = S.phone[c]; if (PHONE[c].kind==='state' && p.eff===eff && condActive(c)) return true; }
+  return false;
+}
+let status = {leggero:0};
+
+function passable(c,r){
+  const v = at(c,r);
+  if (v === null || v === 'cenere' || v === 'varco' || v === 'fuoco' || v === 'soglia') return true;
+  if (v === 'acqua') return status.leggero>0 || stateOn('acqua_regge');
+  if (v === 'muro') return stateOn('muri_varco');
+  if (v === 'porta') return stateOn('porte_aperte');
+  if (v === 'specchio') return stateOn('specchi_varco');
+  return false;
+}
+
+/* passabilità "potenziale": quello che il giocatore SA già fare */
+function potentialPass(v){
+  if (v === null || v === 'cenere' || v === 'varco' || v === 'fuoco' || v === 'soglia' || v === 'ombra') return true;
+  if (v === 'void') return false;
+  for (const verb of VERBS) if (isOpener(lawFor(v, verb))) return true;
+  if (v === 'acqua' && S.laws.some(l => !l.gone && l.eff==='volo' && (l.type==='te' || R.g.includes(l.type)))) return true;
+  const map = {acqua:'acqua_regge', muro:'muri_varco', porta:'porte_aperte', specchio:'specchi_varco'};
+  for (const c of CONTROLLABLE) { const p = S.phone[c]; if (p && PHONE[c].kind==='state' && p.eff===map[v]) return true; }
+  return false;
+}
+function analyze(){
+  // regione raggiungibile e "frontiera" di ostacoli
+  const seen = new Set([idx(R.pc,R.pr)]), q = [[R.pc,R.pr]], front = new Set();
+  let reach = false;
+  while (q.length) {
+    const [c,r] = q.shift();
+    for (const [dx,dy] of DIRS) {
+      const nc=c+dx, nr=r+dy; if (!inb(nc,nr)) continue;
+      const k = idx(nc,nr); if (seen.has(k)) continue;
+      const v = at(nc,nr);
+      if (v === 'soglia') { reach = true; continue; }
+      if (potentialPass(v)) { seen.add(k); q.push([nc,nr]); }
+      else front.add(v);
+    }
+  }
+  let untried = 0;
+  for (const t of front) for (const verb of VERBS) if (!lawFor(t, verb)) untried++;
+  const instOpen = CONTROLLABLE.some(c => S.phone[c] && PHONE[c].kind==='instant' && ['crollo','passo'].includes(S.phone[c].eff));
+  return {stuck:!reach, front, untried, instOpen};
+}
+
+/* cammino più breve (per muoversi) */
+function path(c0,r0,c1,r1, okEnd, fire){
+  if (fire===undefined) return path(c0,r0,c1,r1,okEnd,false) || path(c0,r0,c1,r1,okEnd,true);
+  const prev = new Map(), q=[[c0,r0]]; prev.set(idx(c0,r0), null);
+  while (q.length) {
+    const [c,r] = q.shift();
+    if (c===c1 && r===r1) break;
+    for (const [dx,dy] of DIRS) {
+      const nc=c+dx, nr=r+dy; if (!inb(nc,nr)) continue;
+      const k=idx(nc,nr); if (prev.has(k)) continue;
+      const end = nc===c1 && nr===r1;
+      if (!(passable(nc,nr) || (end && okEnd))) continue;
+      if (!fire && !end && at(nc,nr)==='fuoco') continue;
+      prev.set(k, [c,r]); q.push([nc,nr]);
+    }
+  }
+  if (!prev.has(idx(c1,r1))) return null;
+  const out=[]; let cur=[c1,r1];
+  while (cur && !(cur[0]===c0 && cur[1]===r0)) { out.unshift(cur); cur = prev.get(idx(cur[0],cur[1])); }
+  return out;
+}
+/* cammino "pesato" che attraversa ostacoli (per il varco del mondo) */
+function weightedPath(){
+  const N=COLS*ROWS, dist=new Array(N).fill(1e9), prev=new Array(N).fill(-1);
+  const s=idx(R.pc,R.pr), goal=idx(R.sx,R.sy); dist[s]=0;
+  const open=[s];
+  while (open.length) {
+    open.sort((a,b)=>dist[a]-dist[b]); const k=open.shift();
+    if (k===goal) break;
+    const c=k%COLS, r=Math.floor(k/COLS);
+    for (const [dx,dy] of DIRS) {
+      const nc=c+dx, nr=r+dy; if (!inb(nc,nr)) continue;
+      const nk=idx(nc,nr), v=at(nc,nr);
+      const w = (v===null||v==='cenere'||v==='varco'||v==='soglia'||v==='fuoco') ? 1 : 6;
+      if (dist[k]+w < dist[nk]) { dist[nk]=dist[k]+w; prev[nk]=k; if(!open.includes(nk)) open.push(nk); }
+    }
+  }
+  const out=[]; let k=goal; while (k!==-1 && k!==s) { out.unshift([k%COLS, Math.floor(k/COLS)]); k=prev[k]; }
+  return out;
+}
+
+/* =========================================================
+   IL REGISTA: decide cosa diventa legge
+   ========================================================= */
+function weightedPick(pool, w){
+  let tot = 0; const ws = pool.map(e => { const x = (w[e]||0.6) * (e==='dimentica'?0.5:1); tot += x; return x; });
+  let r = Math.random()*tot;
+  for (let i=0;i<pool.length;i++){ r -= ws[i]; if (r<=0) return pool[i]; }
+  return pool[pool.length-1];
+}
+function rollLaw(type, verb){
+  const isTe = type === 'te';
+  let pool = (isTe ? POOL_TE : POOL_OBJ).slice();
+  if (!S.laws.some(l=>!l.gone)) pool = pool.filter(e => e!=='dimentica');
+  if (R.i === 0 && S.laws.length < 2) pool = pool.filter(e => !['moltiplica','dimentica','attira'].includes(e));
+  const w = VW[verb] || {};
+  let eff, x;
+  const an = analyze();
+  if (!isTe && an.stuck && an.front.has(type)) {
+    const left = an.untried - 1;
+    const pOpen = left <= 0 ? 1 : clamp(0.3 + 0.2*R.fails, 0, 0.92);
+    const openPool = ['svanisce','varco','cenere'].concat(type==='acqua' ? ['volo'] : []);
+    if (Math.random() < pOpen) {
+      eff = weightedPick(openPool, w);
+    } else {
+      eff = weightedPick(pool.filter(e => !openPool.includes(e)), w);
+      R.fails++;
+    }
+  } else {
+    eff = weightedPick(pool, w);
+  }
+  if (eff === 'trasforma') x = pick(TRANS.filter(t => t !== type));
+  return {type, verb, eff, x, n:nextN(), room:R.i+1};
+}
+
+function rollPhone(cond){
+  const st = PHONE[cond].kind === 'state';
+  const an = analyze();
+  const help = st ? P_HELP_S : P_HELP_I;
+  const all = Object.keys(st ? PSTATE : PINST);
+  const pHelp = an.stuck ? 0.7 : 0.45;
+  let eff = Math.random() < pHelp ? pick(help) : pick(all.filter(e=>!help.includes(e)));
+  return {eff, n:nextN(), room:R ? R.i+1 : 0};
+}
+
+/* =========================================================
+   AUDIO
+   ========================================================= */
+let AC = null, master = null, drone = null;
+function audio(){
+  if (AC || !opts.sound) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = 0.7; master.connect(AC.destination);
+    // drone
+    const g = AC.createGain(); g.gain.value = 0.0; g.connect(master);
+    const o1 = AC.createOscillator(), o2 = AC.createOscillator();
+    o1.type='sine'; o1.frequency.value=55; o2.type='sine'; o2.frequency.value=55.7;
+    const lp = AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=300;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); o1.start(); o2.start();
+    const nb = noiseBuf(2), ns = AC.createBufferSource(); ns.buffer=nb; ns.loop=true;
+    const bp = AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=420; bp.Q.value=0.7;
+    const ng = AC.createGain(); ng.gain.value=0.05; ns.connect(bp); bp.connect(ng); ng.connect(g); ns.start();
+    g.gain.linearRampToValueAtTime(0.16, AC.currentTime+4);
+    drone = g;
+  } catch(e){ AC = null; }
+}
+function noiseBuf(sec){ const b = AC.createBuffer(1, AC.sampleRate*sec, AC.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
+function env(node, t, a, peak, dec){ node.gain.setValueAtTime(0.0001,t); node.gain.exponentialRampToValueAtTime(peak,t+a); node.gain.exponentialRampToValueAtTime(0.0001,t+a+dec); }
+function sfx(kind){
+  if (!AC || !opts.sound) return;
+  const t = AC.currentTime;
+  try {
+    if (kind==='law') {
+      const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.setValueAtTime(90,t); o.frequency.exponentialRampToValueAtTime(32,t+1.6);
+      o.connect(g); g.connect(master); env(g,t,0.01,0.9,1.8); o.start(t); o.stop(t+2);
+      [523.25, 783.99, 1046.5, 1318.5].forEach((f,i)=>{ const b=AC.createOscillator(), bg=AC.createGain(); b.type='sine'; b.frequency.value=f*(1+i*0.003);
+        b.connect(bg); bg.connect(master); env(bg,t+0.02,0.005,0.12/(i+1),3.5); b.start(t); b.stop(t+4); });
+    } else if (kind==='step') {
+      const s=AC.createBufferSource(); s.buffer=noiseBuf(0.08); const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=700;
+      const g=AC.createGain(); s.connect(f); f.connect(g); g.connect(master); env(g,t,0.003,0.12,0.06); s.start(t);
+    } else if (kind==='hurt') {
+      const o=AC.createOscillator(), g=AC.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(120,t); o.frequency.exponentialRampToValueAtTime(40,t+0.4);
+      const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=500; o.connect(f); f.connect(g); g.connect(master); env(g,t,0.005,0.5,0.45); o.start(t); o.stop(t+0.5);
+    } else if (kind==='open') {
+      const o=AC.createOscillator(), g=AC.createGain(); o.type='triangle'; o.frequency.setValueAtTime(200,t); o.frequency.exponentialRampToValueAtTime(600,t+0.5);
+      o.connect(g); g.connect(master); env(g,t,0.02,0.15,0.6); o.start(t); o.stop(t+0.7);
+    } else if (kind==='nothing') {
+      const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.value=70; o.connect(g); g.connect(master); env(g,t,0.01,0.25,0.3); o.start(t); o.stop(t+0.4);
+    } else if (kind==='death') {
+      const o=AC.createOscillator(), g=AC.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(300,t); o.frequency.exponentialRampToValueAtTime(20,t+2.5);
+      const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900; o.connect(f); f.connect(g); g.connect(master); env(g,t,0.01,0.5,2.6); o.start(t); o.stop(t+2.8);
+    } else if (kind==='door') {
+      [196, 246.9, 293.7, 392].forEach((fq,i)=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.value=fq; o.connect(g); g.connect(master); env(g,t+i*0.12,0.02,0.1,2.2); o.start(t); o.stop(t+3); });
+    } else if (kind==='whisper') {
+      const s=AC.createBufferSource(); s.buffer=noiseBuf(1.4); const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2400; f.Q.value=3;
+      const g=AC.createGain(); s.connect(f); f.connect(g); g.connect(master); env(g,t,0.3,0.05,1); s.start(t);
+    }
+  } catch(e){}
+}
+function say(text, pitch=0.55, rate=0.82){ if (opts.voice) try { A.speak(text, pitch, rate); } catch(e){} }
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+const cv = $('cv'), cx = cv.getContext('2d');
+let W=0, H=0, DPR=1, CELL=40, OX=0, OY=0;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2.5);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+  cx.setTransform(DPR,0,0,DPR,0,0);
+  CELL = Math.floor(Math.min((W-16)/COLS, (H-130)/ROWS));
+  OX = Math.round((W - CELL*COLS)/2); OY = Math.round(62 + (H-130 - CELL*ROWS)/2);
+}
+window.addEventListener('resize', resize);
+
+let ppx=3, ppy=9;          // posizione visiva del giocatore
+let parts = [];            // particelle
+let shakeT = 0, hurtT = 0, now = 0;
+const seed = (c,r,k=0) => { const s = Math.sin(c*127.1 + r*311.7 + k*74.7)*43758.5453; return s - Math.floor(s); };
+
+function burst(c,r,col,n=24){
+  const x=OX+(c+.5)*CELL, y=OY+(r+.5)*CELL;
+  for (let i=0;i<n;i++){ const a=rnd(0,Math.PI*2), s=rnd(.4,2.6); parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-0.6,l:1,col,sz:rnd(1,3.2)}); }
+}
+
+function drawCell(type, c, r){
+  const x=OX+c*CELL, y=OY+r*CELL, s=CELL, m=s*0.06;
+  const t = now/1000;
+  cx.save();
+  switch(type){
+    case 'muro': {
+      cx.fillStyle='#2d2934'; cx.fillRect(x+m*.3,y+m*.3,s-m*.6,s-m*.6);
+      cx.strokeStyle='#15131a'; cx.lineWidth=Math.max(1,s*0.035);
+      for (let k=1;k<3;k++){ cx.beginPath(); cx.moveTo(x+m,y+k*s/3); cx.lineTo(x+s-m,y+k*s/3); cx.stroke(); }
+      for (let k=0;k<3;k++){ const off = (k%2? s/2 : s/4) + seed(c,r,k)*s*0.1; cx.beginPath(); cx.moveTo(x+off,y+k*s/3); cx.lineTo(x+off,y+(k+1)*s/3); cx.stroke(); }
+      cx.fillStyle='rgba(255,255,255,.05)'; cx.fillRect(x+m*.3,y+m*.3,s-m*.6,s*0.06);
+      break; }
+    case 'porta': {
+      cx.fillStyle='#2b1a12';
+      cx.beginPath(); cx.moveTo(x+s*.18,y+s); cx.lineTo(x+s*.18,y+s*.4); cx.arc(x+s/2,y+s*.4,s*.32,Math.PI,0); cx.lineTo(x+s*.82,y+s); cx.closePath(); cx.fill();
+      cx.strokeStyle='#4a2f20'; cx.lineWidth=s*0.04; cx.stroke();
+      cx.strokeStyle='#1a0f0a'; cx.lineWidth=s*0.025; for (let k=1;k<4;k++){ cx.beginPath(); cx.moveTo(x+s*(.18+k*.16),y+s*.2); cx.lineTo(x+s*(.18+k*.16),y+s); cx.stroke(); }
+      cx.fillStyle='#8a6a3a'; cx.beginPath(); cx.arc(x+s*.7,y+s*.62,s*.05,0,7); cx.fill();
+      break; }
+    case 'varco': {
+      cx.fillStyle='#000';
+      cx.beginPath(); cx.moveTo(x+s*.2,y+s); cx.lineTo(x+s*.2,y+s*.4); cx.arc(x+s/2,y+s*.4,s*.3,Math.PI,0); cx.lineTo(x+s*.8,y+s); cx.closePath(); cx.fill();
+      cx.strokeStyle='rgba(200,190,170,.35)'; cx.lineWidth=s*0.03; cx.stroke();
+      break; }
+    case 'cenere': {
+      cx.fillStyle='rgba(120,115,108,.35)';
+      for (let k=0;k<9;k++){ cx.beginPath(); cx.arc(x+seed(c,r,k)*s, y+seed(r,c,k)*s, s*0.03+seed(c,k,r)*s*0.03, 0, 7); cx.fill(); }
+      break; }
+    case 'acqua': {
+      cx.fillStyle='#08141f'; cx.fillRect(x,y,s,s);
+      cx.strokeStyle='rgba(120,170,210,.28)'; cx.lineWidth=Math.max(1,s*0.03);
+      for (let k=0;k<3;k++){ cx.beginPath(); for (let i=0;i<=10;i++){ const px=x+i*s/10, py=y+s*(.25+k*.25)+Math.sin(t*2+i*.7+c*1.3+k)*s*0.04; i?cx.lineTo(px,py):cx.moveTo(px,py);} cx.stroke(); }
+      break; }
+    case 'fuoco': {
+      const cxp=x+s/2, base=y+s*.85;
+      cx.globalCompositeOperation='lighter';
+      for (let k=0;k<7;k++){
+        const ph = t*3 + seed(c,r,k)*6, h = s*(.35+.25*Math.abs(Math.sin(ph))), ox=(seed(c,r,k+9)-.5)*s*.4;
+        const g = cx.createRadialGradient(cxp+ox, base-h*.4, 0, cxp+ox, base-h*.4, h*.6);
+        g.addColorStop(0,'rgba(255,230,160,.8)'); g.addColorStop(.4,'rgba(255,120,40,.45)'); g.addColorStop(1,'rgba(120,20,0,0)');
+        cx.fillStyle=g; cx.beginPath(); cx.ellipse(cxp+ox, base-h*.4, h*.28, h*.6, 0, 0, 7); cx.fill();
+      }
+      cx.globalCompositeOperation='source-over';
+      break; }
+    case 'statua': {
+      const alive = stateOn('statue_vive');
+      cx.fillStyle='#8f8c86';
+      cx.beginPath(); cx.arc(x+s/2,y+s*.26,s*.14,0,7); cx.fill();
+      cx.beginPath(); cx.moveTo(x+s*.3,y+s*.95); cx.lineTo(x+s*.36,y+s*.45); cx.quadraticCurveTo(x+s/2,y+s*.36,x+s*.64,y+s*.45); cx.lineTo(x+s*.7,y+s*.95); cx.closePath(); cx.fill();
+      cx.fillStyle='rgba(0,0,0,.35)'; cx.fillRect(x+s*.5,y+s*.45,s*.2,s*.5);
+      cx.fillStyle = alive ? '#ff2a1a' : '#1a1816';
+      cx.beginPath(); cx.arc(x+s*.45,y+s*.25,s*.025,0,7); cx.arc(x+s*.55,y+s*.25,s*.025,0,7); cx.fill();
+      break; }
+    case 'ombra': {
+      const cxp=x+s/2, cyp=y+s/2, sleep = stateOn('ombre_dormono');
+      cx.fillStyle='#000';
+      cx.beginPath();
+      for (let i=0;i<=16;i++){ const a=i/16*Math.PI*2, rr=s*(.34+.07*Math.sin(t*3+i*1.7+c)); const px=cxp+Math.cos(a)*rr, py=cyp+Math.sin(a)*rr*1.05; i?cx.lineTo(px,py):cx.moveTo(px,py); }
+      cx.closePath(); cx.shadowColor='#000'; cx.shadowBlur=s*.3; cx.fill(); cx.shadowBlur=0;
+      cx.strokeStyle='rgba(0,0,0,.8)'; cx.lineWidth=s*.04;
+      for (let k=0;k<4;k++){ const a=Math.PI*.6+k*.35; cx.beginPath(); cx.moveTo(cxp+Math.cos(a)*s*.3,cyp+Math.sin(a)*s*.3); cx.quadraticCurveTo(cxp+Math.cos(a)*s*.5+Math.sin(t*2+k)*s*.06,cyp+Math.sin(a)*s*.5,cxp+Math.cos(a)*s*.62,cyp+Math.sin(a)*s*.58); cx.stroke(); }
+      if (!sleep) { cx.fillStyle='#fff'; cx.beginPath(); cx.ellipse(cxp-s*.09,cyp-s*.05,s*.04,s*.06,0,0,7); cx.ellipse(cxp+s*.09,cyp-s*.05,s*.04,s*.06,0,0,7); cx.fill(); }
+      else { cx.strokeStyle='#555'; cx.lineWidth=s*.02; cx.beginPath(); cx.moveTo(cxp-s*.13,cyp-s*.05); cx.lineTo(cxp-s*.05,cyp-s*.05); cx.moveTo(cxp+s*.05,cyp-s*.05); cx.lineTo(cxp+s*.13,cyp-s*.05); cx.stroke(); }
+      break; }
+    case 'albero': {
+      cx.strokeStyle='#2a1d14'; cx.lineCap='round';
+      const br=(x0,y0,a,l,w,d)=>{ if(d>4) return; const x1=x0+Math.cos(a)*l, y1=y0+Math.sin(a)*l; cx.lineWidth=w; cx.beginPath(); cx.moveTo(x0,y0); cx.lineTo(x1,y1); cx.stroke();
+        br(x1,y1,a-.5-seed(c,r,d)*.3,l*.68,w*.62,d+1); br(x1,y1,a+.45+seed(r,c,d)*.3,l*.66,w*.62,d+1); };
+      br(x+s/2,y+s*.98,-Math.PI/2+Math.sin(t*.7+c)*.03,s*.32,s*.11,0);
+      break; }
+    case 'specchio': {
+      cx.fillStyle='#3a3a40'; cx.fillRect(x+s*.18,y+s*.06,s*.64,s*.88);
+      const g=cx.createLinearGradient(x,y,x+s,y+s); g.addColorStop(0,'#9fb0c0'); g.addColorStop(.5,'#46525e'); g.addColorStop(1,'#a9b6c2');
+      cx.fillStyle=g; cx.fillRect(x+s*.24,y+s*.12,s*.52,s*.76);
+      if (Math.abs(ppx-c) < .6) { cx.globalAlpha=.55; drawFigure(x+s/2, y+s*.52, s*.75, '#1b1d22'); cx.globalAlpha=1; }
+      cx.fillStyle='rgba(255,255,255,.25)'; cx.beginPath(); cx.moveTo(x+s*.28,y+s*.16); cx.lineTo(x+s*.4,y+s*.16); cx.lineTo(x+s*.28,y+s*.4); cx.fill();
+      break; }
+    case 'soglia': {
+      const pulse = .6 + .4*Math.sin(t*2);
+      cx.globalCompositeOperation='lighter';
+      const g=cx.createRadialGradient(x+s/2,y+s/2,0,x+s/2,y+s/2,s*1.1); g.addColorStop(0,`rgba(255,250,235,${.45*pulse})`); g.addColorStop(1,'rgba(255,250,235,0)');
+      cx.fillStyle=g; cx.fillRect(x-s*.6,y-s*.6,s*2.2,s*2.2);
+      cx.fillStyle='#fff'; cx.fillRect(x+s*.47,y+s*.08,s*.06,s*.84);
+      cx.globalCompositeOperation='source-over';
+      break; }
+  }
+  cx.restore();
+}
+function drawFigure(x,y,s,col){
+  cx.fillStyle=col;
+  cx.beginPath(); cx.arc(x,y-s*.26,s*.11,0,7); cx.fill();
+  cx.beginPath(); cx.moveTo(x-s*.16,y+s*.36); cx.quadraticCurveTo(x-s*.14,y-s*.12,x,y-s*.13); cx.quadraticCurveTo(x+s*.14,y-s*.12,x+s*.16,y+s*.36); cx.closePath(); cx.fill();
+}
+
+function frame(ts){
+  now = ts||0;
+  cx.setTransform(DPR,0,0,DPR,0,0);
+  cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
+  if (R && (mode==='play'||mode==='law'||mode==='menu'||mode==='codex')) {
+    let sx=0, sy=0; if (shakeT>0){ sx=rnd(-1,1)*shakeT*8; sy=rnd(-1,1)*shakeT*8; shakeT*=0.88; if(shakeT<.02) shakeT=0; }
+    cx.save(); cx.translate(sx,sy);
+    // pavimento
+    for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++){
+      const x=OX+c*CELL, y=OY+r*CELL;
+      cx.fillStyle = (c+r)%2 ? '#0c0b0f' : '#0e0d12'; cx.fillRect(x,y,CELL,CELL);
+    }
+    cx.strokeStyle='rgba(255,255,255,.025)'; cx.lineWidth=1;
+    for (let c=0;c<=COLS;c++){ cx.beginPath(); cx.moveTo(OX+c*CELL,OY); cx.lineTo(OX+c*CELL,OY+ROWS*CELL); cx.stroke(); }
+    for (let r=0;r<=ROWS;r++){ cx.beginPath(); cx.moveTo(OX,OY+r*CELL); cx.lineTo(OX+COLS*CELL,OY+r*CELL); cx.stroke(); }
+    for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++){ const v=R.g[idx(c,r)]; if (v) drawCell(v,c,r); }
+    // giocatore
+    ppx += (R.pc-ppx)*0.35; ppy += (R.pr-ppy)*0.35;
+    const px=OX+(ppx+.5)*CELL, py=OY+(ppy+.5)*CELL;
+    const glow = cx.createRadialGradient(px,py,0,px,py,CELL*.9);
+    glow.addColorStop(0, status.leggero>0 ? 'rgba(170,220,255,.35)' : 'rgba(255,240,210,.28)'); glow.addColorStop(1,'rgba(0,0,0,0)');
+    cx.fillStyle=glow; cx.fillRect(px-CELL,py-CELL,CELL*2,CELL*2);
+    const bob = Math.sin(now/400)*CELL*0.02 - (status.leggero>0 ? CELL*0.08 : 0);
+    drawFigure(px, py+bob, CELL*.8, hurtT>0 ? '#ff6050' : '#efe8d8');
+    if (verbTarget) { const tx=OX+verbTarget.c*CELL, ty=OY+verbTarget.r*CELL; cx.strokeStyle=`rgba(255,255,255,${.55+.3*Math.sin(now/180)})`; cx.lineWidth=2; cx.strokeRect(tx+2,ty+2,CELL-4,CELL-4); }
+    // particelle
+    cx.globalCompositeOperation='lighter';
+    parts = parts.filter(p => (p.l -= 0.018) > 0);
+    for (const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.03; cx.fillStyle=p.col; cx.globalAlpha=p.l; cx.beginPath(); cx.arc(p.x,p.y,p.sz,0,7); cx.fill(); }
+    cx.globalAlpha=1; cx.globalCompositeOperation='source-over';
+    // luce: il mondo esiste solo vicino a te
+    let rad = 3.7 + (R.bright?2:0) + (stateOn('vista')?2.2:0) - (R.dark?1.7:0);
+    rad = Math.max(1.4, rad) * CELL * (1 + Math.sin(now/700)*0.015);
+    const dk = cx.createRadialGradient(px,py,rad*0.35,px,py,rad);
+    dk.addColorStop(0,'rgba(0,0,0,0)'); dk.addColorStop(1,'rgba(0,0,0,.9)');
+    cx.fillStyle=dk; cx.fillRect(-20,-20,W+40,H+40);
+    // la soglia si vede sempre, appena
+    const sxp=OX+(R.sx+.5)*CELL, syp=OY+(R.sy+.5)*CELL;
+    cx.globalCompositeOperation='lighter'; cx.fillStyle=`rgba(255,250,235,${.25+.15*Math.sin(now/500)})`; cx.fillRect(sxp-CELL*.03,syp-CELL*.42,CELL*.06,CELL*.84); cx.globalCompositeOperation='source-over';
+    cx.restore();
+    if (hurtT>0){ cx.fillStyle=`rgba(140,0,0,${hurtT*.35})`; cx.fillRect(0,0,W,H); hurtT*=0.92; if(hurtT<.02) hurtT=0; }
+    // vignetta + grana
+    const vg=cx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.7)');
+    cx.fillStyle=vg; cx.fillRect(0,0,W,H);
+    cx.fillStyle='rgba(255,255,255,.018)';
+    for (let i=0;i<60;i++) cx.fillRect(Math.random()*W, Math.random()*H, 1, 1);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   INTERFACCIA
+   ========================================================= */
+function hud(){
+  $('nLeggi').innerHTML = `leggi · <b>${totalLaws()}</b>`;
+  $('roomName').textContent = R ? `${roman(R.i+1)} · ${ROOMS[R.i].name}` : '';
+  let h=''; for (let i=0;i<MAXL;i++) h += `<i class="${i<S.luce?'':'off'}"></i>`; $('luce').innerHTML = h;
+}
+let toastT=0;
+function toast(html, ms=2600){ const el=$('toast'); el.innerHTML=html; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'), ms); }
+let whispT=0;
+function whisper(text, voice=true){
+  const el=$('whisper'); el.textContent = text; el.classList.add('on'); sfx('whisper');
+  if (voice) say(text, 0.5, 0.78);
+  clearTimeout(whispT); whispT=setTimeout(()=>el.classList.remove('on'), 4200 + text.length*40);
+}
+function show(id,on){ $(id).classList.toggle('on', on); }
+
+async function typeInto(el, text, speed=38){
+  el.innerHTML=''; const span=document.createElement('span'); el.appendChild(span);
+  const cur=document.createElement('span'); cur.className='cur'; el.appendChild(cur);
+  for (const ch of text){ span.textContent += ch; await sleep(ch==='.'||ch===','?speed*6:speed); }
+  return cur;
+}
+let tapResolve = null;
+function waitTap(minMs=0){ return new Promise(res => { const t0=Date.now(); tapResolve = () => { if (Date.now()-t0 >= minMs) { tapResolve=null; res(); } }; }); }
+document.addEventListener('pointerdown', () => { audio(); if (tapResolve) tapResolve(); }, true);
+
+/* cerimonia della nuova legge */
+async function ceremony(num, text, title='NUOVA LEGGE'){
+  const prev = mode; mode='law'; busy=true; closeVerbs();
+  $('lawTitle').textContent = title;
+  $('lawNum').textContent = 'LEGGE ' + roman(num);
+  $('lawText').innerHTML=''; $('lawTap').style.opacity=0;
+  show('law',true);
+  const L=$('law'); L.classList.remove('shake'); void L.offsetWidth; L.classList.add('shake');
+  sfx('law'); vib([30,70,30,70,220]); shakeT=1;
+  await sleep(500);
+  say(text, 0.5, 0.8);
+  const cur = await typeInto($('lawText'), text, 34);
+  cur.remove();
+  $('lawTap').style.opacity=1;
+  await waitTap(500);
+  show('law',false);
+  hud();
+  mode = prev==='law' ? 'play' : prev;
+  busy=false;
+}
+
+/* menu dei verbi */
+let verbTarget = null;
+const TNAME = {muro:'un muro', porta:'una porta', acqua:"l'acqua", fuoco:'il fuoco', statua:'una statua', ombra:"un'ombra", albero:'un albero', specchio:'uno specchio', te:'te stesso'};
+function openVerbs(c, r){
+  const type = (c===R.pc && r===R.pr) ? 'te' : at(c,r);
+  if (!type || !T[type]) return;
+  verbTarget = {c, r, type};
+  const box = $('verbs'); box.innerHTML='';
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet ' + (r >= ROWS-4 ? 'top' : 'bot');
+  sheet.innerHTML = `<div class="st">${TNAME[type]}</div><div class="row"></div>`;
+  sheet.addEventListener('click', e => e.stopPropagation());
+  const row = sheet.querySelector('.row');
+  const vs = type==='te' ? VERBS.filter(v=>v!=='SPINGI') : VERBS;
+  vs.forEach(v => {
+    const b = document.createElement('button');
+    b.className = 'vb' + (lawFor(type, v) ? '' : ' new');
+    b.textContent = VLABEL[v];
+    b.addEventListener('click', e => { e.stopPropagation(); closeVerbs(); act(v, c, r, type); });
+    row.appendChild(b);
+  });
+  if (type!=='te' && passable(c,r)) {
+    const b = document.createElement('button'); b.className='vb go'; b.textContent='cammina';
+    b.addEventListener('click', async e => { e.stopPropagation(); closeVerbs(); await walk([[c,r]]); });
+    row.appendChild(b);
+  }
+  box.appendChild(sheet);
+  box.classList.add('on');
+}
+function closeVerbs(){ $('verbs').classList.remove('on'); verbTarget=null; }
+$('verbs').addEventListener('click', closeVerbs);
+
+/* =========================================================
+   AZIONI
+   ========================================================= */
+async function act(verb, c, r, type){
+  if (busy || mode!=='play') return;
+  busy = true;
+  let law = lawFor(type, verb);
+  if (!law) {
+    law = rollLaw(type, verb);
+    S.laws.push(law); save();
+    await ceremony(law.n, lawText(law));
+    busy = true;
+  } else {
+    toast(`<em>${roman(law.n)}</em>${lawText(law)}`);
+  }
+  await apply(law, c, r);
+  busy = false;
+  await endTurn();
+}
+
+async function apply(law, c, r){
+  const type = law.type, e = law.eff;
+  const dx = Math.sign(c-R.pc), dy = Math.sign(r-R.pr);
+  switch(e){
+    case 'svanisce': set(c,r,null); burst(c,r,'#d8d0c0'); sfx('open'); vib([20]); break;
+    case 'sposta': {
+      const nc=c+dx, nr=r+dy, v=at(nc,nr);
+      if ((v===null||v==='cenere') && !(nc===R.pc&&nr===R.pr)) { set(nc,nr,type); set(c,r,null); sfx('step'); }
+      else { toast('Non ha dove andare.'); sfx('nothing'); }
+      break; }
+    case 'varco': set(c,r,'varco'); burst(c,r,'#a09888',14); sfx('open'); break;
+    case 'cenere': set(c,r,'cenere'); burst(c,r,'#ff9a50',30); sfx('open'); vib([40]); break;
+    case 'trasforma': set(c,r,law.x); burst(c,r,'#b8a8ff',20); sfx('open'); break;
+    case 'moltiplica': {
+      const free = DIRS.map(([a,b])=>[c+a,r+b]).filter(([x,y]) => inb(x,y) && (at(x,y)===null||at(x,y)==='cenere') && !(x===R.pc&&y===R.pr));
+      if (free.length) { const [x,y]=pick(free); set(x,y,type); burst(x,y,'#888',10); }
+      sfx('nothing'); break; }
+    case 'ferisce': await hurt(1); break;
+    case 'cura': S.luce = Math.min(MAXL, S.luce+1); burst(R.pc,R.pr,'#ffd080',16); sfx('open'); break;
+    case 'scambia': if (type!=='te') { set(R.pc,R.pr,type); set(c,r,null); R.pc=c; R.pr=r; burst(c,r,'#fff',16); sfx('open'); } break;
+    case 'niente': toast('Non succede niente.'); sfx('nothing'); break;
+    case 'volo': status.leggero = 9; burst(R.pc,R.pr,'#a8d8ff',18); sfx('open'); break;
+    case 'buio': R.dark = true; R.bright=false; sfx('nothing'); vib([60]); break;
+    case 'luce': R.bright = true; R.dark=false; sfx('open'); break;
+    case 'sussurra': whisper(nextLore()); break;
+    case 'attira': for (let k=0;k<2;k++) await moveShadows(true); vib([50,50,50]); break;
+    case 'dimentica': forgetOne(law); break;
+    case 'avvicina': {
+      const p = path(R.pc,R.pr,R.sx,R.sy,true);
+      if (p && p.length) { const [nc,nr]=p[0]; R.pc=nc; R.pr=nr; sfx('step'); }
+      else toast('La soglia è troppo lontana.');
+      break; }
+  }
+  hud(); save();
+}
+function nextLore(){
+  const i = S.lore < LORE.length ? S.lore++ : 10 + Math.floor(Math.random()*(LORE.length-10));
+  return LORE[i];
+}
+function forgetOne(except){
+  const cand = S.laws.filter(l => !l.gone && l !== except);
+  if (!cand.length) { toast('Non c\'è niente da dimenticare.'); return; }
+  const l = pick(cand); l.gone = true;
+  toast(`Il mondo ha dimenticato: «${lawText(l)}»`, 4200); vib([200]); shakeT=.6;
+}
+
+async function hurt(n){
+  S.luce -= n; hurtT=1; shakeT=.7; sfx('hurt'); vib([120]); hud();
+}
+
+async function moveShadows(force){
+  if (stateOn('ombre_dormono')) return;
+  const sh = [];
+  for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) if (at(c,r)==='ombra') sh.push([c,r]);
+  for (const [c,r] of sh){
+    const d = Math.abs(c-R.pc)+Math.abs(r-R.pr);
+    if (!force && d > 6) continue;
+    // passo verso il giocatore
+    let best=null, bd=d;
+    for (const [dx,dy] of DIRS){
+      const nc=c+dx, nr=r+dy;
+      if (nc===R.pc && nr===R.pr) { best='hit'; break; }
+      const v=at(nc,nr); if (!(v===null||v==='cenere'||v==='varco')) continue;
+      const nd=Math.abs(nc-R.pc)+Math.abs(nr-R.pr); if (nd<bd){ bd=nd; best=[nc,nr]; }
+    }
+    if (best==='hit') { await hurt(1); }
+    else if (best) { set(best[0],best[1],'ombra'); set(c,r,null); }
+  }
+}
+async function moveStatues(){
+  if (!stateOn('statue_vive')) return;
+  const st=[];
+  for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) if (at(c,r)==='statua') st.push([c,r]);
+  let hit=false;
+  for (const [c,r] of st){
+    const d=Math.abs(c-R.pc)+Math.abs(r-R.pr);
+    if (d===1){ hit=true; continue; }
+    let best=null, bd=d;
+    for (const [dx,dy] of DIRS){ const nc=c+dx, nr=r+dy; const v=at(nc,nr); if (v!==null || (nc===R.pc&&nr===R.pr)) continue;
+      const nd=Math.abs(nc-R.pc)+Math.abs(nr-R.pr); if (nd<bd){ bd=nd; best=[nc,nr]; } }
+    if (best){ set(best[0],best[1],'statua'); set(c,r,null); }
+  }
+  if (hit) await hurt(1);
+}
+
+async function endTurn(){
+  if (mode!=='play') return;
+  R.turn++;
+  if (status.leggero>0) status.leggero--;
+  // il fuoco brucia
+  if (at(R.pc,R.pr)==='fuoco' && status.leggero<=0 && !stateOn('fuoco_freddo')) await hurt(1);
+  // l'acqua senza leggerezza
+  if (at(R.pc,R.pr)==='acqua' && status.leggero<=0 && !stateOn('acqua_regge')) { toast('L\'acqua ti trascina indietro.'); R.pc=R.sc; R.pr=R.sr; await hurt(1); }
+  if (R.turn % (stateOn('ombre_fame')?1:2) === 0) await moveShadows(false);
+  await moveStatues();
+  hud(); save();
+  if (S.luce <= 0) { await die(); return; }
+  if (R.pc===R.sx && R.pr===R.sy) { await completeRoom(); return; }
+  // nessuna strada?
+  const an = analyze();
+  if (an.stuck && an.untried===0 && !an.instOpen) {
+    if (!S.world) { S.world = {n:nextN(), room:R.i+1}; save(); await ceremony(S.world.n, WORLD_TXT, 'IL MONDO SCRIVE DA SOLO'); }
+    else toast(WORLD_TXT, 3200);
+    openWay();
+  }
+}
+function openWay(){
+  const p = weightedPath();
+  for (const [c,r] of p){ const v=at(c,r); if (v && v!=='soglia' && v!=='cenere' && v!=='varco' && v!=='fuoco') { set(c,r,'varco'); burst(c,r,'#fff',12); } }
+  sfx('door'); vib([30,30,30]); save();
+}
+
+async function die(){
+  busy=true; sfx('death'); vib([300,100,500]); S.deaths++;
+  const fx=$('flash'); fx.style.background='#300'; fx.style.opacity=.9; await sleep(900);
+  const dc=R.pc, dr=R.pr;
+  if (!S.death) {
+    S.death = {eff:pick(Object.keys(DEATH)), n:nextN(), room:R.i+1}; save();
+    fx.style.opacity=0;
+    await ceremony(S.death.n, DEATH[S.death.eff], 'LA PRIMA MORTE');
+    busy=true;
+  } else { fx.style.opacity=0; toast(DEATH[S.death.eff], 3500); }
+  S.luce = MAXL;
+  switch(S.death.eff){
+    case 'rinasce': R.pc=R.sc; R.pr=R.sr; break;
+    case 'dimentica': R.pc=R.sc; R.pr=R.sr; forgetOne(null); break;
+    case 'ombra': R.pc=R.sc; R.pr=R.sr; if (!at(dc,dr)) set(dc,dr,'ombra'); break;
+    case 'luogo': S.luce=1; break;
+    case 'cambia': { const i=R.i; buildRoom(i); S.luce=MAXL; break; }
+  }
+  ppx=R.pc; ppy=R.pr; status.leggero=0;
+  hud(); save(); busy=false;
+}
+
+async function completeRoom(){
+  busy=true; sfx('door'); vib([40,40,120]);
+  const fx=$('flash'); fx.style.background='#fff'; fx.style.opacity=1; await sleep(650);
+  if (ROOMS[R.i].last) { fx.style.opacity=0; await ending(); return; }
+  S.room = R.i+1; buildRoom(S.room); ppx=R.pc; ppy=R.pr; status.leggero=0; save();
+  fx.style.opacity=0;
+  busy=false;
+  await roomCard();
+}
+
+async function roomCard(){
+  const def = ROOMS[R.i];
+  const card=$('roomCard');
+  card.querySelector('.rn').textContent = 'STANZA ' + roman(R.i+1);
+  card.querySelector('.rt').textContent = def.name;
+  // un indizio su una legge del mondo vero non ancora scritta
+  const miss = Object.keys(PHONE).filter(k => !S.phone[k] && (k!=='urlo'&&k!=='silenzio' || sensor.micOn));
+  let hint = '';
+  if (R.i===0) hint = 'Tocca qualcosa.';
+  else if (R.i>=2 && miss.length) hint = PHONE[miss[(S.hintI++)%miss.length]].hint;
+  else hint = pick(['Il mondo ricorda tutto quello che hai fatto.','Le tue leggi valgono anche qui.','Non sei il primo a passare di qui.']);
+  card.querySelector('.rh').textContent = hint;
+  hud();
+  show('roomCard',true); mode='card';
+  await sleep(2600);
+  show('roomCard',false); mode='play';
+  checkNight();
+  if (def.ask==='mic' && !S.micAsked) await askMic();
+  if (R.i===1 && !S.notifAsked) {
+    S.notifAsked=true; save();
+    const ok = await askDialog('Il mondo vuole poterti scrivere\nquando non ci sei.', 'Ti manderà qualche notifica mentre sei lontano. Puoi sempre spegnerle.', 'va bene', 'no');
+    if (ok) try{ A.requestNotif(); }catch(e){}
+  }
+}
+
+function askDialog(text, sub, yes, no){
+  return new Promise(res => {
+    $('askText').textContent=text; $('askSub').textContent=sub||''; $('askYes').textContent=yes; $('askNo').textContent=no;
+    show('ask',true); const prev=mode; mode='ask';
+    const done = v => { show('ask',false); mode=prev; $('askYes').onclick=$('askNo').onclick=null; res(v); };
+    $('askYes').onclick = () => done(true); $('askNo').onclick = () => done(false);
+  });
+}
+async function askMic(){
+  S.micAsked=true; save();
+  const ok = await askDialog('Il mondo vuole sentirti.', 'Ascolta solo quanto è forte il suono, per sapere quando gridi o stai in silenzio. Non registra niente e niente esce dal telefono.', 'lascia che ascolti', 'resta in silenzio');
+  if (ok) A.askMic(); else whisper('Va bene. Il mondo resterà sordo. Per ora.');
+}
+
+/* =========================================================
+   IL MONDO VERO: i sensi del telefono
+   ========================================================= */
+const PL = window.PL = {
+  async sense(name, val){
+    if (name==='orient') {
+      const prev = sensor.orient; sensor.orient = val;
+      document.body.classList.toggle('flip', val==='capovolto' && mode==='play' && !!S.phone.capovolto);
+      if (val==='giu') sensor.downSince = Date.now();
+      if (prev==='giu' && val!=='giu' && Date.now()-sensor.downSince > 1500) await trigger('nascosto');
+      if (val==='capovolto') await trigger('capovolto');
+      updateBuio();
+    } else if (name==='luce') { sensor.lux = +val; updateBuio(); }
+    else if (name==='carica') { sensor.carica = val==='1'; if (sensor.carica) await trigger('carica'); }
+    else if (name==='scossa') await trigger('scossa');
+    else if (name==='micperm') { sensor.micOn = val==='1'; if (sensor.micOn) { whisper('Ora il mondo ti sente.'); try{A.micOn(true);}catch(e){} } }
+    else if (name==='mic') {
+      const db = +val; sensor.micDb = db; sensor.micOn = true;
+      if (db > -16) { if (Date.now() - (sensor.lastShout||0) > 3000) { sensor.lastShout = Date.now(); await trigger('urlo'); } sensor.quietSince = 0; }
+      else if (db < -50) { if (!sensor.quietSince) sensor.quietSince = Date.now();
+        if (Date.now()-sensor.quietSince > 12000 && R && !R.silentDone) { R.silentDone = true; await trigger('silenzio'); } }
+      else if (db > -42) sensor.quietSince = 0;
+    }
+    else if (name==='debug') await trigger(val);
+  },
+  onAway(){
+    sensor.awayAt = Date.now();
+    if (!S || mode==='title' || S.ended) return;
+    const secTo3 = (() => { const d=new Date(), t=new Date(d); t.setHours(3,0,0,0); if (t<=d) t.setDate(t.getDate()+1); return Math.round((t-d)/1000); })();
+    try { A.away(JSON.stringify([
+      [60*25, 'Prima Legge', 'Mentre non guardi, qualcosa ha provato a scrivere una legge.'],
+      [60*60*5, 'Prima Legge', `Il tuo universo #${S.uni} è fermo alla legge ${roman(S.n||1)}. Le ombre no.`],
+      [secTo3, 'Sono le tre.', 'Di notte qui valgono altre leggi. Vieni a vedere.'],
+      [60*60*30, 'Prima Legge', 'Il mondo ha iniziato a dimenticarti. Torna prima che dimentichi anche le tue leggi.']
+    ])); } catch(e){}
+  },
+  async onBackIn(){
+    if (!sensor.awayAt) return;
+    const away = Date.now() - sensor.awayAt; sensor.awayAt = 0;
+    if (S && R && mode==='play' && away > 45000) { await sleep(800); await trigger('ritorno'); }
+    checkNight();
+  },
+  onBack(){
+    if (mode==='play') openMenu();
+    else if (mode==='menu') closeMenu();
+    else if (mode==='codex') closeCodex();
+    else if (mode==='title') A.exit();
+  }
+};
+function updateBuio(){
+  const dark = sensor.orient==='giu' ? false : (sensor.lux>=0 && sensor.lux < (sensor.buio ? 12 : 4));
+  if (dark !== sensor.buio) { sensor.buio = dark; if (dark) trigger('buio'); }
+}
+function checkNight(){
+  const h = new Date().getHours(); sensor.notte = h < 5;
+  if (sensor.notte) trigger('notte');
+}
+let trigBusy = false;
+async function trigger(cond){
+  if (!S || !R || mode!=='play' || busy || trigBusy) return;
+  trigBusy = true;
+  try {
+    if (cond==='capovolto') document.body.classList.toggle('flip', sensor.orient==='capovolto');
+    let p = S.phone[cond];
+    if (!p) {
+      p = S.phone[cond] = rollPhone(cond); save();
+      await ceremony(p.n, phoneText(cond, p), 'LEGGE DEL MONDO VERO');
+    } else if (PHONE[cond].kind==='instant') {
+      toast(`<em>${roman(p.n)}</em>${phoneText(cond,p)}`);
+    }
+    if (cond==='capovolto') document.body.classList.toggle('flip', sensor.orient==='capovolto');
+    if (PHONE[cond].kind==='instant') { busy=true; await applyInstant(p.eff); busy=false; await endTurn(); }
+    else { hud(); }
+  } finally { trigBusy = false; }
+}
+async function applyInstant(e){
+  const near = (c,r,d) => Math.abs(c-R.pc)+Math.abs(r-R.pr) <= d;
+  shakeT = .8; vib([60,40,60]);
+  switch(e){
+    case 'crollo': for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) if (at(c,r)==='muro' && near(c,r,2)) { set(c,r,'cenere'); burst(c,r,'#998',14); } sfx('open'); break;
+    case 'ombre_via': for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) if (at(c,r)==='ombra') { set(c,r,null); burst(c,r,'#555',18); } sfx('open'); break;
+    case 'spinta': for (const [dx,dy] of DIRS){ const c=R.pc+dx, r=R.pr+dy, v=at(c,r); if (v && v!=='void' && v!=='soglia' && v!=='cenere' && v!=='varco'){ const nc=c+dx, nr=r+dy; if (at(nc,nr)===null){ set(nc,nr,v); set(c,r,null);} } } sfx('step'); break;
+    case 'ferita': await hurt(1); break;
+    case 'cura': S.luce=Math.min(MAXL,S.luce+1); sfx('open'); break;
+    case 'statua': { const f=DIRS.map(([a,b])=>[R.pc+a,R.pr+b]).filter(([c,r])=>at(c,r)===null); if (f.length){ const [c,r]=pick(f); set(c,r,'statua'); } break; }
+    case 'incendio': { const fs=[]; for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) if (at(c,r)==='fuoco') fs.push([c,r]);
+      for (const [c,r] of fs){ const f=DIRS.map(([a,b])=>[c+a,r+b]).filter(([x,y])=>at(x,y)===null && !(x===R.pc&&y===R.pr)); if (f.length){ const [x,y]=pick(f); set(x,y,'fuoco'); } } break; }
+    case 'ombra': { const f=[]; for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) if (at(c,r)===null && !near(c,r,2)) f.push([c,r]); if (f.length){ const [c,r]=pick(f); set(c,r,'ombra'); } break; }
+    case 'passo': { const p=weightedPath(); for (const [c,r] of p){ const v=at(c,r); if (v && v!=='soglia' && v!=='cenere' && v!=='varco' && v!=='fuoco'){ set(c,r,'varco'); burst(c,r,'#fff',14); break; } } sfx('door'); break; }
+    case 'niente': sfx('nothing'); break;
+  }
+  hud(); save();
+}
+
+/* =========================================================
+   INPUT SULLA GRIGLIA
+   ========================================================= */
+cv.addEventListener('pointerdown', async e => {
+  if (mode!=='play' || busy) return;
+  let x = e.clientX, y = e.clientY;
+  if (document.body.classList.contains('flip')) { x = W - x; y = H - y; }
+  const c = Math.floor((x-OX)/CELL), r = Math.floor((y-OY)/CELL);
+  if (!inb(c,r)) return;
+  if (c===R.pc && r===R.pr) { openVerbs(c,r); return; }
+  const v = at(c,r);
+  const adj = Math.abs(c-R.pc)+Math.abs(r-R.pr)===1;
+  if (v && v!=='cenere' && v!=='varco' && v!=='soglia') {
+    if (adj) { openVerbs(c,r); return; }
+    // avvicinati e poi scegli
+    const p = bestApproach(c,r);
+    if (p) { await walk(p); if (Math.abs(c-R.pc)+Math.abs(r-R.pr)===1 && at(c,r)===v && mode==='play') openVerbs(c,r); }
+    else toast('Non puoi arrivarci.');
+    return;
+  }
+  const p = path(R.pc,R.pr,c,r,false);
+  if (p) await walk(p); else toast('Non puoi arrivarci.');
+});
+function bestApproach(c,r){
+  let best=null;
+  for (const [dx,dy] of DIRS){ const nc=c+dx, nr=r+dy; if (!inb(nc,nr) || !(passable(nc,nr)||(nc===R.pc&&nr===R.pr))) continue; if (at(nc,nr)==='soglia') continue;
+    if (nc===R.pc && nr===R.pr) return [];
+    const p=path(R.pc,R.pr,nc,nr,false); if (p && (!best || p.length<best.length)) best=p; }
+  return best;
+}
+async function walk(p){
+  busy=true;
+  for (const [c,r] of p){
+    if (!passable(c,r)) break;
+    R.pc=c; R.pr=r; sfx('step');
+    await sleep(120);
+    busy=false; await endTurn(); busy=true;
+    if (mode!=='play' || (R.pc!==c || R.pr!==r)) break;
+  }
+  busy=false;
+}
+
+/* =========================================================
+   CODICE, MENU, TITOLO
+   ========================================================= */
+function codexHTML(pickMode){
+  let h = `<h2>IL CODICE</h2><div class="uni">UNIVERSO #${S.uni} · ${totalLaws()} LEGGI</div>`;
+  const ls = S.laws.slice().sort((a,b)=>a.n-b.n);
+  h += `<h3>leggi delle cose</h3>`;
+  if (!ls.length) h += `<div class="lw unk"><span class="n"></span><span class="t">ancora nessuna</span></div>`;
+  for (const l of ls){
+    const cls = l.gone ? 'gone' : (pickMode ? 'pick' : '');
+    h += `<div class="lw ${cls}" data-n="${l.n}"><span class="n">${roman(l.n)}</span><span class="t">${lawText(l)}<span class="r">stanza ${roman(l.room)}${l.gone?' · dimenticata':''}</span></span></div>`;
+  }
+  if (pickMode) return h;
+  h += `<h3>la legge della morte</h3>`;
+  h += S.death ? `<div class="lw"><span class="n">${roman(S.death.n)}</span><span class="t">${DEATH[S.death.eff]}</span></div>` : `<div class="lw unk"><span class="n"></span><span class="t">· · · · ·</span></div>`;
+  const pk = Object.keys(PHONE);
+  h += `<h3>leggi del mondo vero · ${Object.keys(S.phone).length}/${pk.length}</h3>`;
+  for (const k of pk){
+    const p=S.phone[k];
+    h += p ? `<div class="lw"><span class="n">${roman(p.n)}</span><span class="t">${phoneText(k,p)}</span></div>` : `<div class="lw unk"><span class="n"></span><span class="t">· · · · · · ·</span></div>`;
+  }
+  if (S.world) h += `<h3>la legge del mondo</h3><div class="lw"><span class="n">${roman(S.world.n)}</span><span class="t">${WORLD_TXT}</span></div>`;
+  h += `<button class="btn" id="codexClose">chiudi</button>`;
+  return h;
+}
+let codexFrom='play';
+function openCodex(){ codexFrom=mode; closeVerbs(); $('codex').innerHTML=codexHTML(false); $('codex').scrollTop=0; show('codex',true); mode='codex'; $('codexClose').onclick=closeCodex; }
+function closeCodex(){
+  show('codex',false);
+  if (codexFrom==='menu') openMenu();
+  else if (codexFrom==='title') showTitle();
+  else if (codexFrom==='end') { show('end',true); mode='end'; }
+  else mode='play';
+}
+$('nLeggi').addEventListener('click', () => { if (mode==='play' && !busy) openCodex(); });
+
+function openMenu(){ closeVerbs(); show('menu',true); mode='menu'; syncMenu(); }
+function closeMenu(){ show('menu',false); mode='play'; }
+function syncMenu(){
+  $('mSound').textContent = 'suono: ' + (opts.sound?'sì':'no');
+  $('mVoice').textContent = 'voce: ' + (opts.voice?'sì':'no');
+  $('mMic').style.display = sensor.micOn ? 'none' : 'block';
+}
+$('roomName').addEventListener('click', () => { if (mode==='play' && !busy) openMenu(); });
+$('mBack').onclick = closeMenu;
+$('mCodex').onclick = () => { show('menu',false); mode='play'; openCodex(); codexFrom='menu'; };
+$('mSound').onclick = () => { opts.sound=!opts.sound; saveOpts(); if (drone) drone.gain.value = opts.sound?0.16:0; syncMenu(); };
+$('mVoice').onclick = () => { opts.voice=!opts.voice; saveOpts(); if(!opts.voice) try{A.stopSpeak();}catch(e){} syncMenu(); };
+$('mMic').onclick = () => { closeMenu(); A.askMic(); };
+$('mExit').onclick = () => A.exit();
+$('mNew').onclick = async () => {
+  show('menu',false); mode='play';
+  const ok = await askDialog('Un nuovo universo?', 'Tutte le tue leggi verranno cancellate. Per sempre.', 'cancella tutto', 'no');
+  if (ok) { newUniverse(); save(); await startGame(); } else openMenu();
+};
+
+function showTitle(){
+  mode='title'; show('title',true);
+  const has = S && S.r && !S.ended;
+  $('bCont').style.display = has ? 'block' : 'none';
+  $('bCodexT').style.display = S && S.laws && S.laws.length ? 'block' : 'none';
+  $('bNew').textContent = has ? 'un nuovo universo' : (S && S.ended ? 'un nuovo universo' : 'inizia');
+}
+$('bCont').onclick = async () => { audio(); show('title',false); R=S.r; ppx=R.pc; ppy=R.pr; mode='play'; hud(); await roomCard(); };
+$('bNew').onclick = async () => {
+  audio();
+  if (S && S.r && !S.ended) {
+    const ok = await askDialog('Un nuovo universo?', 'Tutte le tue leggi verranno cancellate. Per sempre.', 'cancella tutto', 'no');
+    if (!ok) { showTitle(); return; }
+  }
+  newUniverse(); save(); show('title',false); await startGame();
+};
+$('bCodexT').onclick = () => { show('title',false); mode='title'; openCodex(); codexFrom='title'; };
+
+async function intro(){
+  mode='intro'; show('intro',true);
+  const el=$('introText');
+  const lines = ['Questo mondo non ha leggi.', 'Ancora.', 'La prima volta che fai qualcosa,\ndiventa legge.', 'Per sempre.'];
+  vib([20,400,20]);
+  for (const l of lines){ await typeInto(el, l, 55); await sleep(700); await waitTap(250); vib([15]); }
+  el.innerHTML=''; show('intro',false);
+  S.introDone = true; save();
+}
+async function startGame(){
+  if (!S.introDone) await intro();
+  buildRoom(0); ppx=R.pc; ppy=R.pr; status.leggero=0; save();
+  mode='play'; hud();
+  await roomCard();
+}
+
+/* =========================================================
+   FINALE
+   ========================================================= */
+async function ending(){
+  mode='end'; busy=true; closeVerbs();
+  try{ A.micOn(false); }catch(e){}
+  show('end',true);
+  const box=$('endBox'), et=$('endText'); box.innerHTML=''; et.innerHTML='';
+  const ls = S.laws;
+  const escape = ls.filter(isOpener).length;
+  const viol = ls.filter(l=>l.verb==='COLPISCI').length;
+  const words = ls.filter(l=>l.verb==='PARLA').length;
+  const hunger = ls.filter(l=>l.verb==='ASSAGGIA').length;
+  const self = ls.filter(l=>l.type==='te').length;
+  const pain = ls.filter(l=>['ferisce','attira','moltiplica'].includes(l.eff)).length;
+  const N = totalLaws();
+  const qn = (n, one, many) => n===1 ? one : `${n} ${many}`;
+  const lines = [N===1 ? 'Hai scritto una sola legge.' : `Hai scritto ${N} leggi.`];
+  lines.push(escape ? qn(escape,'Una serve a scappare.','servono a scappare.') : 'Nessuna serve a scappare.');
+  lines.push(viol ? qn(viol,'Una è nata colpendo qualcosa.','sono nate colpendo qualcosa.') : 'Non hai mai colpito niente.');
+  lines.push(words ? qn(words,'Una è nata da una parola.','sono nate da una parola.') : 'Non hai mai parlato con nessuno.');
+  if (hunger) lines.push(qn(hunger,'Una è nata dalla fame.','sono nate dalla fame.'));
+  if (self) lines.push(qn(self,'Una riguarda solo te.','riguardano solo te.'));
+  if (pain) lines.push(qn(pain,'Una fa male.','fanno male.'));
+  lines.push(S.deaths ? `Sei morto ${S.deaths} ${S.deaths===1?'volta':'volte'}.` : 'Non sei mai morto.');
+  lines.push('Nessuna serve a salvare qualcuno.');
+  const dom = [['fuggire',escape],['colpire',viol],['parlare',words],['avere fame',hunger]].sort((a,b)=>b[1]-a[1])[0];
+  lines.push(`\nQuesto mondo ha imparato a ${dom[0]}.\nDa te.`);
+  for (const l of lines){ const d=document.createElement('div'); d.className='fade'; d.textContent=l; et.appendChild(d); vib([15]); await sleep(1300); }
+  await sleep(800);
+  const q=document.createElement('div'); q.className='fade'; q.style.marginTop='30px'; q.style.color='#e7b0a6';
+  q.textContent='Per uscire devi infrangere una delle tue leggi.\nScegli quale.'; et.appendChild(q);
+  say('Per uscire devi infrangere una delle tue leggi. Scegli quale.');
+  await sleep(1200);
+  box.innerHTML = codexHTML(true);
+  const chosen = await new Promise(res => {
+    box.querySelectorAll('.lw.pick').forEach(el => el.addEventListener('click', () => res(+el.dataset.n)));
+    if (!box.querySelector('.lw.pick')) res(null);
+  });
+  const law = S.laws.find(l=>l.n===chosen);
+  box.innerHTML='';
+  if (law) {
+    law.gone = true; law.broken = true; S.broken = law.n; save();
+    sfx('law'); vib([400,100,400]); shakeT=1;
+    et.innerHTML = '';
+    const d=document.createElement('div'); d.className='fade'; d.innerHTML = `«${lawText(law)}»<br><br>non è più vera.`; et.appendChild(d);
+    say(lawText(law) + ' Non è più vera.');
+    await sleep(3500);
+  }
+  et.innerHTML='';
+  for (const l of ['Il mondo che hai scritto\ncontinuerà senza di te.', 'Ogni legge è rimasta qui.\nAnche tu, un po\'.']) {
+    const d=document.createElement('div'); d.className='fade'; d.style.marginBottom='26px'; d.textContent=l; et.appendChild(d); await sleep(2600);
+  }
+  S.ended = true; save();
+  await sleep(1000);
+  et.innerHTML = `<div class="fade" style="font-size:34px;letter-spacing:.3em;margin-top:6vh">PRIMA LEGGE</div>
+    <div class="fade" style="font-size:12px;letter-spacing:.3em;color:#7d776b;margin:14px 0 50px">UNIVERSO #${S.uni} · ${totalLaws()} LEGGI</div>
+    <div class="fade" style="font-size:15px;letter-spacing:.25em">Creato da AgonyApp</div>`;
+  await sleep(2400);
+  box.innerHTML = `<div class="small" style="margin:40px 0 16px">Guarda la tua schermata home.</div>
+    <button class="btn" id="eCodex">il tuo codice</button><button class="btn" id="eNew">un nuovo universo</button>`;
+  try { A.setIcon('mondo'); } catch(e){}
+  $('eCodex').onclick = () => { show('end',false); mode='end'; openCodex(); codexFrom='end'; };
+  $('eNew').onclick = async () => { show('end',false); newUniverse(); save(); await startGame(); };
+  busy=false;
+}
+
+/* =========================================================
+   TASTIERA (solo per provare dal computer)
+   ========================================================= */
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  const map = {s:'scossa', u:'urlo', l:'silenzio', h:'nascosto', r:'ritorno'};
+  if (map[k]) PL.sense('debug', map[k]);
+  if (k==='c') PL.sense('orient', sensor.orient==='capovolto'?'dritto':'capovolto');
+  if (k==='b') { sensor.lux = sensor.buio ? 100 : 0; updateBuio(); }
+  if (k==='k') PL.sense('carica', sensor.carica?'0':'1');
+});
+
+/* =========================================================
+   AVVIO
+   ========================================================= */
+resize();
+S = load();
+if (!S) { newUniverse(); S.universes = 1; save(); }
+R = S.r;
+try { const sn = JSON.parse(A.sensors()); if (sn.mic && S.micAsked) { sensor.micOn = true; A.micOn(true); } } catch(e){}
+requestAnimationFrame(frame);
+showTitle();
+</script>
+</body>
+</html>
